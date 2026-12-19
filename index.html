@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Einsatzplan">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#df0000">
-  <title>Tageseinsatzplan V15.4 · iPad</title>
+  <title>Tageseinsatzplan V15.5 · iPad</title>
   <meta name="description" content="Einsatzpläne importieren, Tagesbesetzung bearbeiten und als Bild exportieren.">
   <style>
 :root{--red:#df0000;--red-dark:#b40000;--ink:#151515;--muted:#6d6d72;--line:#dedee2;--soft:#f4f4f6;--yellow:#ffc400;--blue:#a8ceec;--pink:#e9bde2;--shadow:0 14px 36px rgba(0,0,0,.08)}
@@ -279,12 +279,34 @@ button,select,a,label,.upload-zone{touch-action:manipulation}
 /* Bewegung reduzieren (iPad: Einstellungen → Bedienungshilfen) */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}.spinner{animation-duration:1.6s!important;animation-iteration-count:infinite!important}.btn:active{transform:none}}
 
+/* V15.5: frontend-design – Besetzung über den Tag */
+.plan-toolbar{align-items:flex-end;gap:24px;padding:16px 24px}
+.coverage{flex:1;min-width:0;margin:0}
+.coverage-caption{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:12px;font-size:14px;line-height:20px}
+#coverage-title{font-weight:600;color:var(--ink)}
+.coverage-note{color:var(--muted);font-variant-numeric:tabular-nums}
+.coverage-chart{display:grid;grid-template-columns:repeat(var(--cols,12),minmax(24px,1fr));gap:4px;max-width:760px}
+.coverage-chart:empty{display:none}
+.cov-col{display:grid;grid-template-rows:16px 48px 16px;gap:4px;justify-items:stretch;text-align:left}
+.cov-n{font-size:12px;line-height:16px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.cov-track{position:relative;display:block;background:#f1f1f2;border-radius:3px;overflow:hidden}
+.cov-bar{position:absolute;left:0;right:0;bottom:0;height:100%;background:#3a3a3e;transform-origin:bottom;transform:scaleY(var(--v,0));transition:transform .3s var(--ease)}
+.cov-h{font-size:12px;line-height:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cov-col.is-closed .cov-bar{background:#b9b9bf}
+.cov-col.is-closed .cov-n{color:var(--muted);font-weight:400}
+.cov-col.is-low .cov-bar{background:var(--red)}
+.cov-col.is-low .cov-n{color:#b00000}
+.cov-col.is-low .cov-h{color:#b00000;font-weight:600}
+.stats{flex:none;align-self:flex-start}
+@media(max-width:620px){.plan-toolbar{flex-direction:column;align-items:stretch;gap:12px}.stats{align-self:flex-start;order:-1}.coverage-chart{grid-template-columns:repeat(var(--cols,12),minmax(18px,1fr));gap:2px}.cov-n,.cov-h{font-size:11px}}
+@media print{.coverage{display:none}}
+
   </style>
 </head>
 <body>
   <header class="appbar">
     <div class="brand-mark" aria-hidden="true">M</div>
-    <div><h1>Tageseinsatzplan <small class="app-version">V15.4</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
+    <div><h1>Tageseinsatzplan <small class="app-version">V15.5</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
     <div class="save-state"><span class="dot"></span> <span id="storage-status">Lokal gespeichert</span></div>
   </header>
 
@@ -336,10 +358,11 @@ button,select,a,label,.upload-zone{touch-action:manipulation}
 
     <section class="plan-shell">
       <div class="plan-toolbar">
-        <div>
-          
-          <h2 id="screen-title" class="visually-hidden">Besetzung · 10.09.2026</h2>
-        </div>
+        <h2 id="screen-title" class="visually-hidden">Besetzung · 10.09.2026</h2>
+        <figure class="coverage" aria-labelledby="coverage-title">
+          <figcaption class="coverage-caption"><span id="coverage-title">Besetzung über den Tag</span><span id="coverage-note" class="coverage-note"></span></figcaption>
+          <div id="coverage-chart" class="coverage-chart" role="img"></div>
+        </figure>
         <div class="stats"><span><strong id="total-count">20</strong> Personen</span><span><strong id="area-count">9</strong> Bereiche</span></div>
       </div>
 
@@ -551,7 +574,7 @@ function cleanManualNote(note,from=''){
  return cleaned;
 }
 const BACKUP_VERSION=SCHEMA_VERSION;
-const APP_VERSION='V15.4';
+const APP_VERSION='V15.5';
 function currentState(){return {schemaVersion:SCHEMA_VERSION,areas,schedule,breakPlans,employeeDB,activeDate,pauseNote:document.querySelector('.pause-note')?.innerText||''}}
 function saveLocal(){try{localStorage.setItem('tageseinsatzplan-state',JSON.stringify(currentState()));const el=$('#storage-status');if(el)el.textContent='Lokal gespeichert';$('.save-state')?.classList.remove('error')}catch(err){const el=$('#storage-status');if(el)el.textContent='Speichern fehlgeschlagen';$('.save-state')?.classList.add('error');notify('Lokale Speicherung nicht möglich. Bitte sofort eine Sicherung exportieren.')}}
 function validateBackup(data){return data&&Array.isArray(data.areas)&&data.areas.every(a=>a&&typeof a.id==='string'&&typeof a.name==='string')&&data.schedule&&typeof data.schedule==='object'&&!Array.isArray(data.schedule)&&Object.keys(data.schedule).every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))&&Object.values(data.schedule).every(v=>Array.isArray(v)&&v.every(p=>p&&typeof p.name==='string'&&typeof p.id==='string'))&&data.employeeDB&&typeof data.employeeDB==='object'&&!Array.isArray(data.employeeDB)&&data.breakPlans&&typeof data.breakPlans==='object'&&!Array.isArray(data.breakPlans)&&typeof data.activeDate==='string'}
@@ -624,7 +647,26 @@ function render(){
  const orphans=people.filter(p=>!areaExists(p.area));
  const shown=orphans.length?[...areas,{id:UNASSIGNED,name:'Nicht zugeordnet',color:'dark',virtual:true}]:areas;
  $('#board').innerHTML=shown.map(a=>{const list=a.virtual?orphans:people.filter(p=>p.area===a.id);return `<section class="area" data-area="${esc(a.id)}" data-color="${esc(a.color)}"><div class="area-head"><span>${esc(a.name)}</span><span class="area-total">${list.length}</span>${a.virtual?'':`<button type="button" title="Bereich entfernen" data-remove-area="${esc(a.id)}" aria-label="Bereich entfernen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`}</div><div class="person-list">${list.length?list.map(personHTML).join(''):'<div class="empty-area">Hierher ziehen</div>'}</div></section>`}).join('');
- updateSummary();updateEmployeeDBCount();bindBoard();saveLocal();
+ updateSummary();renderCoverage();updateEmployeeDBCount();bindBoard();saveLocal();
+}
+
+// Besetzung über den Tag: Personen je Stunde (mind. 30 Minuten anwesend).
+// Ladenöffnung 10–19 Uhr: dort wird die dünnste Stunde rot markiert.
+const SHOP_OPEN=10,SHOP_CLOSE=19;
+function timeToMin(t){const m=/^(\d{1,2}):(\d{2})$/.exec(String(t||'').trim());return m?(+m[1])*60+(+m[2]):null}
+function renderCoverage(){
+ const chart=$('#coverage-chart'),note=$('#coverage-note');if(!chart)return;
+ const people=schedule[activeDate]||[],spans=[];let untimed=0;
+ people.forEach(p=>{const a=timeToMin(p.from),b=timeToMin(p.to);if(a==null||b==null||b<=a){untimed++;return}spans.push([a,b])});
+ if(!spans.length){chart.innerHTML='';chart.removeAttribute('aria-label');note.textContent=people.length?'Keine Uhrzeiten im Plan':'';return}
+ let first=Math.min(SHOP_OPEN,...spans.map(s=>Math.floor(s[0]/60))),last=Math.max(SHOP_CLOSE,...spans.map(s=>Math.ceil(s[1]/60)));
+ first=Math.max(5,first);last=Math.min(24,last);if(last-first>16)last=first+16;
+ const hours=[];for(let h=first;h<last;h++){const n=spans.reduce((c,[a,b])=>c+(Math.min(b,(h+1)*60)-Math.max(a,h*60)>=30?1:0),0);hours.push({h,n,open:h>=SHOP_OPEN&&h<SHOP_CLOSE})}
+ const max=Math.max(1,...hours.map(x=>x.n)),open=hours.filter(x=>x.open),lowN=open.length?Math.min(...open.map(x=>x.n)):null,lows=open.filter(x=>x.n===lowN);
+ chart.style.setProperty('--cols',hours.length);
+ chart.innerHTML=hours.map(x=>`<div class="cov-col${x.open?'':' is-closed'}${x.open&&x.n===lowN?' is-low':''}"><span class="cov-n">${x.n}</span><span class="cov-track"><span class="cov-bar" style="--v:${(x.n/max).toFixed(3)}"></span></span><span class="cov-h">${x.h}</span></div>`).join('');
+ chart.setAttribute('aria-label','Personen je Stunde: '+hours.map(x=>`${x.h} Uhr ${x.n}`).join(', '));
+ const parts=[];if(lows.length){const names=lows.map(x=>`${x.h}–${x.h+1}`),list=names.length>1?names.slice(0,-1).join(', ')+' und '+names.at(-1):names[0];parts.push(`Am dünnsten ${list} Uhr: ${lowN} ${lowN===1?'Person':'Personen'}`)}if(untimed)parts.push(`${untimed} ohne Uhrzeit nicht gezählt`);note.textContent=parts.join(' · ');
 }
 function updateSummary(){
  const people=schedule[activeDate]||[];
