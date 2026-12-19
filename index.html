@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Einsatzplan">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#df0000">
-  <title>Tageseinsatzplan V15.4 · iPad</title>
+  <title>Tageseinsatzplan V15.6 · iPad</title>
   <meta name="description" content="Einsatzpläne importieren, Tagesbesetzung bearbeiten und als Bild exportieren.">
   <style>
 :root{--red:#df0000;--red-dark:#b40000;--ink:#151515;--muted:#6d6d72;--line:#dedee2;--soft:#f4f4f6;--yellow:#ffc400;--blue:#a8ceec;--pink:#e9bde2;--shadow:0 14px 36px rgba(0,0,0,.08)}
@@ -279,12 +279,54 @@ button,select,a,label,.upload-zone{touch-action:manipulation}
 /* Bewegung reduzieren (iPad: Einstellungen → Bedienungshilfen) */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}.spinner{animation-duration:1.6s!important;animation-iteration-count:infinite!important}.btn:active{transform:none}}
 
+/* V15.5: frontend-design – Besetzung über den Tag */
+.plan-toolbar{align-items:flex-end;gap:24px;padding:16px 24px}
+.coverage{flex:1;min-width:0;margin:0}
+.coverage-caption{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:12px;font-size:14px;line-height:20px}
+#coverage-title{font-weight:600;color:var(--ink)}
+.coverage-note{color:var(--muted);font-variant-numeric:tabular-nums}
+.coverage-chart{display:grid;grid-template-columns:repeat(var(--cols,12),minmax(24px,1fr));gap:4px;max-width:760px}
+.coverage-chart:empty{display:none}
+.cov-col{display:grid;grid-template-rows:16px 48px 16px;gap:4px;justify-items:stretch;text-align:left}
+.cov-n{font-size:12px;line-height:16px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.cov-track{position:relative;display:block;background:#f1f1f2;border-radius:3px;overflow:hidden}
+.cov-bar{position:absolute;left:0;right:0;bottom:0;height:100%;background:#3a3a3e;transform-origin:bottom;transform:scaleY(var(--v,0));transition:transform .3s var(--ease)}
+.cov-h{font-size:12px;line-height:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cov-col.is-closed .cov-bar{background:#b9b9bf}
+.cov-col.is-closed .cov-n{color:var(--muted);font-weight:400}
+.cov-col.is-low .cov-bar{background:var(--red)}
+.cov-col.is-low .cov-n{color:#b00000}
+.cov-col.is-low .cov-h{color:#b00000;font-weight:600}
+.stats{flex:none;align-self:flex-start}
+@media(max-width:620px){.plan-toolbar{flex-direction:column;align-items:stretch;gap:12px}.stats{align-self:flex-start;order:-1}.coverage-chart{grid-template-columns:repeat(var(--cols,12),minmax(18px,1fr));gap:2px}.cov-n,.cov-h{font-size:11px}}
+@media print{.coverage{display:none}}
+
+/* V15.6: Pausen in der Besetzungskurve, Kurve im Pausenplan */
+.coverage-chart{max-width:none}
+.cov-col{grid-template-rows:16px 56px 16px;gap:4px}
+.cov-col.is-half .cov-n{color:var(--muted);font-weight:400}
+.cov-col.is-low .cov-n{color:#b00000;font-weight:600}
+.cov-track{background:transparent;border-bottom:1px solid rgba(24,24,26,.16);border-radius:0}
+.cov-bar,.cov-brk{position:absolute;left:0;right:0;bottom:0;height:100%;transform-origin:bottom;transition:transform .3s var(--ease);border-radius:2px 2px 0 0}
+.cov-bar{transform:scaleY(var(--v,0))}
+.cov-brk{transform:scaleY(var(--b,0));background:#c4c4ca}
+.cov-col.is-low .cov-brk{background:#f0a8a8}
+.coverage-chart{gap:3px}
+.cov-n{font-size:11px}
+.cov-legend{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.cov-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-left:6px}
+.cov-legend i:first-child{margin-left:0}
+.cov-key-work{background:#3a3a3e}.cov-key-brk{background:#c4c4ca}
+.coverage-breaks{flex:none;margin:16px 24px 0;padding:16px 20px;background:#fff;border:1px solid var(--line);border-radius:12px}
+@media(max-width:900px){.coverage-breaks{position:sticky;left:0;max-width:calc(100vw - 48px)}}
+@media(max-width:620px){.cov-col{grid-template-rows:14px 48px 14px}.coverage-chart{gap:1px}}
+
   </style>
 </head>
 <body>
   <header class="appbar">
     <div class="brand-mark" aria-hidden="true">M</div>
-    <div><h1>Tageseinsatzplan <small class="app-version">V15.4</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
+    <div><h1>Tageseinsatzplan <small class="app-version">V15.6</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
     <div class="save-state"><span class="dot"></span> <span id="storage-status">Lokal gespeichert</span></div>
   </header>
 
@@ -336,10 +378,11 @@ button,select,a,label,.upload-zone{touch-action:manipulation}
 
     <section class="plan-shell">
       <div class="plan-toolbar">
-        <div>
-          
-          <h2 id="screen-title" class="visually-hidden">Besetzung · 10.09.2026</h2>
-        </div>
+        <h2 id="screen-title" class="visually-hidden">Besetzung · 10.09.2026</h2>
+        <figure class="coverage" aria-labelledby="coverage-title">
+          <figcaption class="coverage-caption"><span id="coverage-title">Besetzung über den Tag</span><span class="cov-legend"><i class="cov-key-work"></i>arbeitet<i class="cov-key-brk"></i>in Pause</span><span id="coverage-note" class="coverage-note"></span></figcaption>
+          <div id="coverage-chart" class="coverage-chart" role="img"></div>
+        </figure>
         <div class="stats"><span><strong id="total-count">20</strong> Personen</span><span><strong id="area-count">9</strong> Bereiche</span></div>
       </div>
 
@@ -419,6 +462,10 @@ button,select,a,label,.upload-zone{touch-action:manipulation}
         <div><h3>Pausenplan · <span id="break-date">10.09.2026</span></h3><p>Drei Abteilungskacheln · vier Pausengruppen je Bereich</p></div>
         <div class="break-actions"><button id="export-breaks" class="btn dark" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>PNG exportieren</button><button id="close-breaks" class="icon-btn" type="button" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       </div>
+      <figure class="coverage coverage-breaks" aria-labelledby="break-coverage-title">
+        <figcaption class="coverage-caption"><span id="break-coverage-title">Besetzung mit diesen Pausen</span><span class="cov-legend"><i class="cov-key-work"></i>arbeitet<i class="cov-key-brk"></i>in Pause</span><span id="break-coverage-note" class="coverage-note"></span></figcaption>
+        <div id="break-coverage-chart" class="coverage-chart" role="img"></div>
+      </figure>
       <div id="break-export-surface" class="break-export-surface">
         <div class="break-print-head"><h2>Pausenplan Verkauf</h2><p id="break-print-date">10.09.2026</p></div>
         <div id="break-board" class="break-board"></div>
@@ -551,9 +598,10 @@ function cleanManualNote(note,from=''){
  return cleaned;
 }
 const BACKUP_VERSION=SCHEMA_VERSION;
-const APP_VERSION='V15.4';
+const APP_VERSION='V15.6';
 function currentState(){return {schemaVersion:SCHEMA_VERSION,areas,schedule,breakPlans,employeeDB,activeDate,pauseNote:document.querySelector('.pause-note')?.innerText||''}}
-function saveLocal(){try{localStorage.setItem('tageseinsatzplan-state',JSON.stringify(currentState()));const el=$('#storage-status');if(el)el.textContent='Lokal gespeichert';$('.save-state')?.classList.remove('error')}catch(err){const el=$('#storage-status');if(el)el.textContent='Speichern fehlgeschlagen';$('.save-state')?.classList.add('error');notify('Lokale Speicherung nicht möglich. Bitte sofort eine Sicherung exportieren.')}}
+let suppressSave=false;
+function saveLocal(){if(suppressSave)return;try{localStorage.setItem('tageseinsatzplan-state',JSON.stringify(currentState()));const el=$('#storage-status');if(el)el.textContent='Lokal gespeichert';$('.save-state')?.classList.remove('error')}catch(err){const el=$('#storage-status');if(el)el.textContent='Speichern fehlgeschlagen';$('.save-state')?.classList.add('error');notify('Lokale Speicherung nicht möglich. Bitte sofort eine Sicherung exportieren.')}}
 function validateBackup(data){return data&&Array.isArray(data.areas)&&data.areas.every(a=>a&&typeof a.id==='string'&&typeof a.name==='string')&&data.schedule&&typeof data.schedule==='object'&&!Array.isArray(data.schedule)&&Object.keys(data.schedule).every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))&&Object.values(data.schedule).every(v=>Array.isArray(v)&&v.every(p=>p&&typeof p.name==='string'&&typeof p.id==='string'))&&data.employeeDB&&typeof data.employeeDB==='object'&&!Array.isArray(data.employeeDB)&&data.breakPlans&&typeof data.breakPlans==='object'&&!Array.isArray(data.breakPlans)&&typeof data.activeDate==='string'}
 function applyBackup(data){areas=data.areas;schedule=data.schedule;breakPlans=data.breakPlans;employeeDB=data.employeeDB;activeDate=data.activeDate;migrateState(data.schemaVersion||data.version);document.querySelector('.pause-note').innerText=typeof data.pauseNote==='string'?data.pauseNote:document.querySelector('.pause-note').innerText;refreshDates();render();saveLocal()}
 // Datei ans iPad übergeben: Teilen-Menü (Fotos/Dateien/iCloud). Ist der Tipp schon zu lange her
@@ -624,8 +672,46 @@ function render(){
  const orphans=people.filter(p=>!areaExists(p.area));
  const shown=orphans.length?[...areas,{id:UNASSIGNED,name:'Nicht zugeordnet',color:'dark',virtual:true}]:areas;
  $('#board').innerHTML=shown.map(a=>{const list=a.virtual?orphans:people.filter(p=>p.area===a.id);return `<section class="area" data-area="${esc(a.id)}" data-color="${esc(a.color)}"><div class="area-head"><span>${esc(a.name)}</span><span class="area-total">${list.length}</span>${a.virtual?'':`<button type="button" title="Bereich entfernen" data-remove-area="${esc(a.id)}" aria-label="Bereich entfernen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`}</div><div class="person-list">${list.length?list.map(personHTML).join(''):'<div class="empty-area">Hierher ziehen</div>'}</div></section>`}).join('');
- updateSummary();updateEmployeeDBCount();bindBoard();saveLocal();
+ updateSummary();renderCoverage();updateEmployeeDBCount();bindBoard();saveLocal();
 }
+
+// Besetzung über den Tag – in Halbstunden, Pausen aus dem Pausenplan abgezogen.
+// Je Halbstunde zählt der niedrigste Stand im 15-Minuten-Takt. Ladenöffnung 10–19 Uhr.
+const SHOP_OPEN=10*60,SHOP_CLOSE=19*60,BREAK_AREAS=['white','brown','newmedia'];
+function timeToMin(t){const m=/^(\d{1,2}):(\d{2})/.exec(String(t||'').trim());return m?(+m[1])*60+(+m[2]):null}
+function fmtMin(m){return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`}
+// Pausen des Tages: gespeicherter Plan, fehlende Zuordnungen so, wie der Pausenplan sie vorschlagen würde (ohne zu speichern).
+function projectedBreaks(){
+ const saved=breakPlans[activeDate],had=activeDate in breakPlans;let plan={};
+ suppressSave=true;
+ try{breakPlans[activeDate]=structuredClone(saved||{});syncBreakPlan();plan=breakPlans[activeDate]||{}}catch(e){console.warn('Pausenvorschau',e);plan=saved||{}}
+ finally{if(had)breakPlans[activeDate]=saved;else delete breakPlans[activeDate];suppressSave=false}
+ const out={};Object.entries(plan).forEach(([id,a])=>{out[id]=(a?.breaks||[]).map(rangeMinutes).filter(Boolean)});return out;
+}
+function coverageData(){
+ const people=schedule[activeDate]||[],breaks=projectedBreaks(),spans=[];let untimed=0,noPlan=0;
+ people.forEach(p=>{const a=timeToMin(p.from),b=timeToMin(p.to);if(a==null||b==null||b<=a){untimed++;return}const br=BREAK_AREAS.includes(p.area)?(breaks[p.id]||[]):null;if(!br)noPlan++;spans.push({a,b,br:br||[]})});
+ if(!spans.length)return {slots:[],untimed,noPlan,total:people.length};
+ let first=Math.floor(Math.min(SHOP_OPEN,...spans.map(x=>x.a))/30)*30,last=Math.ceil(Math.max(SHOP_CLOSE,...spans.map(x=>x.b))/30)*30;
+ first=Math.max(300,first);last=Math.min(1440,last);if(last-first>18*60)last=first+18*60;
+ const tick=t=>{let duty=0,brk=0;spans.forEach(x=>{if(x.a<=t&&x.b>=t+15){duty++;if(x.br.some(r=>r.start<t+15&&r.end>t))brk++}});return {work:duty-brk,brk}};
+ const slots=[];for(let t=first;t<last;t+=30){const a=tick(t),b=tick(t+15),m=b.work<a.work?b:a;slots.push({t,work:m.work,brk:m.brk,open:t>=SHOP_OPEN&&t<SHOP_CLOSE})}
+ return {slots,untimed,noPlan,total:people.length};
+}
+function renderCoverageInto(chart,note,d,win={from:SHOP_OPEN,to:SHOP_CLOSE,label:'Am dünnsten'}){
+ if(!chart)return;
+ if(!d.slots.length){chart.innerHTML='';chart.removeAttribute('aria-label');note.textContent=d.total?'Keine Uhrzeiten im Plan':'';return}
+ const max=Math.max(1,...d.slots.map(x=>x.work+x.brk)),open=d.slots.filter(x=>x.t>=win.from&&x.t<win.to),lowN=open.length?Math.min(...open.map(x=>x.work)):null,lows=open.filter(x=>x.work===lowN);
+ chart.style.setProperty('--cols',d.slots.length);
+ chart.innerHTML=d.slots.map(x=>`<div class="cov-col${x.open?'':' is-closed'}${x.t>=win.from&&x.t<win.to&&x.work===lowN?' is-low':''}${x.t%60?' is-half':''}"><span class="cov-n">${x.work}</span><span class="cov-track"><span class="cov-brk" style="--b:${((x.work+x.brk)/max).toFixed(3)}"></span><span class="cov-bar" style="--v:${(x.work/max).toFixed(3)}"></span></span><span class="cov-h">${x.t%60?'':x.t/60}</span></div>`).join('');
+ chart.setAttribute('aria-label','Arbeitende Personen je halbe Stunde: '+d.slots.map(x=>`${fmtMin(x.t)} ${x.work}${x.brk?` (${x.brk} in Pause)`:''}`).join(', '));
+ const parts=[];
+ if(lows.length){const names=lows.slice(0,3).map(x=>`${fmtMin(x.t)}–${fmtMin(x.t+30)}`);const list=names.length>1?names.slice(0,-1).join(', ')+' und '+names.at(-1):names[0];parts.push(`${win.label} ${list}${lows.length>3?' u. a.':''} Uhr: ${lowN} ${lowN===1?'Person':'Personen'}`)}
+ if(d.noPlan)parts.push(`${d.noPlan} ${d.noPlan===1?'Person':'Personen'} ohne Pausenplan (Kasse, Logistik u. a.) ohne Pausen gerechnet`);
+ if(d.untimed)parts.push(`${d.untimed} ohne Uhrzeit nicht gezählt`);
+ note.textContent=parts.join(' · ');
+}
+function renderCoverage(){const d=coverageData();renderCoverageInto($('#coverage-chart'),$('#coverage-note'),d);const bf=Math.min(...BREAK_SLOTS.map(x=>timeToMin(x.first))),bt=Math.max(...BREAK_SLOTS.map(x=>rangeMinutes(x.second)?.end||0));renderCoverageInto($('#break-coverage-chart'),$('#break-coverage-note'),d,{from:bf,to:bt,label:'Während der Pausen am dünnsten'})}
 function updateSummary(){
  const people=schedule[activeDate]||[];
  // Feste Auswertung wie im gedruckten Tagesplan. Die ID-basierte Zuordnung
@@ -755,6 +841,7 @@ function renderBreakPlan(){
     </section>`;
   }).join('');
   bindBreakBoard();
+  renderCoverage();
 }
 
 function breakCardHTML(person,slot){
