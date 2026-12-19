@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Einsatzplan">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#df0000">
-  <title>Tageseinsatzplan V15.3 · iPad</title>
+  <title>Tageseinsatzplan V15.4 · iPad</title>
   <meta name="description" content="Einsatzpläne importieren, Tagesbesetzung bearbeiten und als Bild exportieren.">
   <style>
 :root{--red:#df0000;--red-dark:#b40000;--ink:#151515;--muted:#6d6d72;--line:#dedee2;--soft:#f4f4f6;--yellow:#ffc400;--blue:#a8ceec;--pink:#e9bde2;--shadow:0 14px 36px rgba(0,0,0,.08)}
@@ -262,12 +262,29 @@ dialog h3{font-size:21px;font-weight:600;margin:0}
 .break-card select,.edit-break-person{height:32px;border-radius:6px}
 @media(max-width:620px){.workspace{padding:12px 12px max(12px,env(safe-area-inset-bottom))}.control-panel{padding:16px;gap:20px}.plan-toolbar{padding:12px 16px}}
 
+/* V15.4: ui-ux-pro-max – Touch, Rückmeldung, Barrierefreiheit */
+button,select,a,label,.upload-zone{touch-action:manipulation}
+/* Meldungen als Toast unten, unabhängig von der Scrollposition */
+.notice{position:fixed;left:50%;bottom:max(20px,calc(env(safe-area-inset-bottom) + 12px));transform:translateX(-50%);z-index:60;margin:0;display:flex;align-items:center;gap:16px;width:max-content;max-width:min(640px,calc(100% - 32px));padding:12px 12px 12px 16px;border-radius:12px;font-size:14px;line-height:20px;background:var(--ink);color:#fff;border:0;box-shadow:0 8px 24px rgba(0,0,0,.18);animation:notice-in .22s var(--ease)}
+.notice[hidden]{display:none}
+.notice[data-type=warn]{background:#fff7d6;color:#4d3a00;border:1px solid #e6c75d}
+.notice-action{flex:none;height:36px;padding:0 12px;border:0;border-radius:8px;background:rgba(255,255,255,.16);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.notice[data-type=warn] .notice-action{background:rgba(0,0,0,.08)}
+@keyframes notice-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+/* Tippflächen mindestens 40–44px */
+.area-head button{width:40px;height:40px;margin:0 -8px 0 4px}
+.icon-btn{width:40px;height:40px}
+.break-card select,.edit-break-person{height:40px}
+.database-table .db-edit{height:40px}
+/* Bewegung reduzieren (iPad: Einstellungen → Bedienungshilfen) */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}.spinner{animation-duration:1.6s!important;animation-iteration-count:infinite!important}.btn:active{transform:none}}
+
   </style>
 </head>
 <body>
   <header class="appbar">
     <div class="brand-mark" aria-hidden="true">M</div>
-    <div><h1>Tageseinsatzplan <small class="app-version">V15.3</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
+    <div><h1>Tageseinsatzplan <small class="app-version">V15.4</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
     <div class="save-state"><span class="dot"></span> <span id="storage-status">Lokal gespeichert</span></div>
   </header>
 
@@ -315,7 +332,7 @@ dialog h3{font-size:21px;font-weight:600;margin:0}
       </div>
     </section>
 
-    <div id="notice" class="notice" hidden></div>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 
     <section class="plan-shell">
       <div class="plan-toolbar">
@@ -332,7 +349,7 @@ dialog h3{font-size:21px;font-weight:600;margin:0}
           <div><h2>Besetzung</h2><p id="print-date">10.09.2026</p></div>
         </div>
         <div id="board" class="board" aria-label="Besetzungsbereiche"></div>
-        <div class="pause-note" contenteditable="true" spellcheck="false">Bitte achtet darauf, eure Pausen spätestens bis 17:00 Uhr abzuschließen. Vielen Dank!</div>
+        <div class="pause-note" contenteditable="true" spellcheck="false" role="textbox" aria-label="Hinweis für alle (wird mit exportiert)">Bitte achtet darauf, eure Pausen spätestens bis 17:00 Uhr abzuschließen. Vielen Dank!</div>
         <div class="summary">
           <div><span>Vertrieb</span><strong id="sales-count">0</strong></div>
           <div class="yellow"><span>Kundenservice</span><strong id="service-count">0</strong></div>
@@ -527,14 +544,14 @@ function rangeMinutes(range){const r=parseRange(range);if(!r)return null;const [
 function splitTime(value){const s=String(value||'').replace(/[–—]/g,'-').replace(/\s/g,'');const m=s.match(/(\d{1,2}:\d{2})-(\d{1,2}:\d{2})/);return m?{from:m[1].padStart(5,'0'),to:m[2].padStart(5,'0'),note:''}:{from:'',to:'',note:String(value||'')};}
 function validShift(v){return /\d{1,2}:\d{2}\s*[-–—]\s*\d{1,2}:\d{2}/.test(String(v||''))}
 function setBusy(show,title='Datei wird gelesen …',detail='Daten werden lokal verarbeitet.'){$('#busy').hidden=!show;$('#busy-title').textContent=title;$('#busy-detail').textContent=detail}
-function notify(msg,type='warn'){const n=$('#notice');n.textContent=msg;n.hidden=false;n.style.background=type==='ok'?'#eaf7ee':'#fff7d6';n.style.borderColor=type==='ok'?'#8bc79a':'#e6c75d';clearTimeout(notify.t);notify.t=setTimeout(()=>n.hidden=true,6500)}
+function notify(msg,type='warn',action=null){const n=$('#notice');const text=document.createElement('span');text.textContent=msg;n.replaceChildren(text);if(action){const b=document.createElement('button');b.type='button';b.className='notice-action';b.textContent=action.label;b.addEventListener('click',()=>{clearTimeout(notify.t);n.hidden=true;action.run()});n.append(b)}n.hidden=false;n.dataset.type=type;clearTimeout(notify.t);notify.t=setTimeout(()=>n.hidden=true,action?9000:6500)}
 function cleanManualNote(note,from=''){
  const raw=String(note||'').trim();if(!raw)return '';
  const cleaned=raw.replace(/(^|\s*[·,;/|-]\s*)ab\s*\d{1,2}(?::\d{2})?\s*(?:uhr)?(?=\s*[·,;/|-]|\s|$)/i,' ').replace(/^\s*[·,;/|-]\s*|\s*[·,;/|-]\s*$/g,'').trim();
  return cleaned;
 }
 const BACKUP_VERSION=SCHEMA_VERSION;
-const APP_VERSION='V15.1';
+const APP_VERSION='V15.4';
 function currentState(){return {schemaVersion:SCHEMA_VERSION,areas,schedule,breakPlans,employeeDB,activeDate,pauseNote:document.querySelector('.pause-note')?.innerText||''}}
 function saveLocal(){try{localStorage.setItem('tageseinsatzplan-state',JSON.stringify(currentState()));const el=$('#storage-status');if(el)el.textContent='Lokal gespeichert';$('.save-state')?.classList.remove('error')}catch(err){const el=$('#storage-status');if(el)el.textContent='Speichern fehlgeschlagen';$('.save-state')?.classList.add('error');notify('Lokale Speicherung nicht möglich. Bitte sofort eine Sicherung exportieren.')}}
 function validateBackup(data){return data&&Array.isArray(data.areas)&&data.areas.every(a=>a&&typeof a.id==='string'&&typeof a.name==='string')&&data.schedule&&typeof data.schedule==='object'&&!Array.isArray(data.schedule)&&Object.keys(data.schedule).every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d))&&Object.values(data.schedule).every(v=>Array.isArray(v)&&v.every(p=>p&&typeof p.name==='string'&&typeof p.id==='string'))&&data.employeeDB&&typeof data.employeeDB==='object'&&!Array.isArray(data.employeeDB)&&data.breakPlans&&typeof data.breakPlans==='object'&&!Array.isArray(data.breakPlans)&&typeof data.activeDate==='string'}
@@ -816,11 +833,11 @@ async function importFile(file){
 
 $('#backup-btn').addEventListener('click',exportBackup);$('#restore-btn').addEventListener('click',()=>$('#backup-file').click());$('#backup-file').addEventListener('change',e=>importBackup(e.target.files[0]));document.querySelector('.pause-note').addEventListener('input',saveLocal);
 $('#schedule-file').addEventListener('change',e=>e.target.files[0]&&importFile(e.target.files[0]));const dz=$('#drop-zone');['dragenter','dragover'].forEach(x=>dz.addEventListener(x,e=>{e.preventDefault();dz.classList.add('dragover')}));['dragleave','drop'].forEach(x=>dz.addEventListener(x,e=>{e.preventDefault();dz.classList.remove('dragover')}));dz.addEventListener('drop',e=>e.dataTransfer.files[0]&&importFile(e.dataTransfer.files[0]));
-$('#plan-date').addEventListener('change',e=>{activeDate=e.target.value;render()});$('#generate-btn').addEventListener('click',()=>{activeDate=$('#plan-date').value;render();document.querySelector('.plan-shell').scrollIntoView({behavior:'smooth'})});$('#add-person').addEventListener('click',()=>openPerson());
+$('#plan-date').addEventListener('change',e=>{activeDate=e.target.value;render()});$('#generate-btn').addEventListener('click',()=>{activeDate=$('#plan-date').value;render();document.querySelector('.plan-shell').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});$('#add-person').addEventListener('click',()=>openPerson());
 $('#person-from').addEventListener('input',updateAutomaticStartHint);
 $('#person-name').addEventListener('change',e=>{const employee=employeeFor(e.target.value);if(employee)$('#person-area').value=employee.department});
 $('#person-form').addEventListener('submit',e=>{e.preventDefault();const id=$('#person-id').value,list=schedule[activeDate]??=[],name=$('#person-name').value.trim(),idx=list.findIndex(p=>p.id===id),previous=idx>=0?list[idx]:null;const data={id:id||uid(),name,from:$('#person-from').value,to:$('#person-to').value,note:cleanManualNote($('#person-note').value,$('#person-from').value),area:$('#person-area').value};if(!data.name)return;if(previous&&(previous.area!==data.area||previous.from!==data.from||previous.to!==data.to)&&breakPlans[activeDate])delete breakPlans[activeDate][id];if(idx>=0)list[idx]=data;else{list.push(data);registerEmployees({[activeDate]:[data]},{applyDepartment:false})}$('#person-dialog').close();render()});
-$('#delete-person').addEventListener('click',()=>{const id=$('#person-id').value;schedule[activeDate]=schedule[activeDate].filter(p=>p.id!==id);$('#person-dialog').close();render()});
+$('#delete-person').addEventListener('click',()=>{const id=$('#person-id').value,date=activeDate,list=schedule[date]||[],idx=list.findIndex(p=>p.id===id),removed=list[idx];schedule[date]=list.filter(p=>p.id!==id);$('#person-dialog').close();render();if(removed)notify(`${removed.name||'Person'} wurde entfernt.`,'ok',{label:'Rückgängig',run:()=>{const l=schedule[date]||(schedule[date]=[]);if(!l.some(p=>p.id===removed.id))l.splice(Math.min(idx,l.length),0,removed);render();notify(`${removed.name||'Person'} ist wieder im Plan.`,'ok')}})});
 $('#add-area').addEventListener('click',()=>$('#area-dialog').showModal());$('#area-form').addEventListener('submit',e=>{e.preventDefault();const name=$('#area-name').value.trim();if(!name)return;areas.push({id:'area-'+uid(),name,color:$('#area-color').value});$('#area-dialog').close();$('#area-name').value='';render()});
 $('#employee-db-btn').addEventListener('click',()=>{renderEmployeeDatabase();$('#employee-db-dialog').showModal()});
 $('#close-employee-db').addEventListener('click',()=>$('#employee-db-dialog').close());
