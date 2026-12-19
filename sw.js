@@ -1,6 +1,6 @@
 /* Tageseinsatzplan – Offline-Speicher
    Bei jeder neuen Version VERSION ändern, dann holen sich alle iPads die neue Fassung. */
-const VERSION = 'v15.2';
+const VERSION = 'v15.3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 // Lesebibliotheken für den Import vorab sichern (Excel/PDF funktionieren dann auch offline).
 const LIBS = [

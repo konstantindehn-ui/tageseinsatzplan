@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Einsatzplan">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#df0000">
-  <title>Tageseinsatzplan V15.2 · iPad</title>
+  <title>Tageseinsatzplan V15.3 · iPad</title>
   <meta name="description" content="Einsatzpläne importieren, Tagesbesetzung bearbeiten und als Bild exportieren.">
   <style>
 :root{--red:#df0000;--red-dark:#b40000;--ink:#151515;--muted:#6d6d72;--line:#dedee2;--soft:#f4f4f6;--yellow:#ffc400;--blue:#a8ceec;--pink:#e9bde2;--shadow:0 14px 36px rgba(0,0,0,.08)}
@@ -163,12 +163,111 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 .dialog-head{align-items:flex-start}
 .export-surface.exporting .person-card{grid-template-columns:minmax(0,1fr) auto}
 
+/* V15.3: unslop – ruhige Bedienung, die Plantafel trägt die Farbe
+   Raster 4px · Schriftgewichte 400–600 · Radien: Control 8, Karte 8–12, Panel 16–20 */
+:root{--ink:#18181a;--muted:#5f5f63;--line:rgba(24,24,26,.12);--soft:#f1f1f2;--ease:cubic-bezier(.22,1,.36,1)}
+body{background:#efeff1}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Kopfzeile & Arbeitsfläche */
+.appbar{min-height:72px;gap:12px;border-bottom:1px solid var(--line)}
+.appbar h1{font-size:19px;font-weight:600}
+.appbar p{font-size:13px;margin-top:4px}
+.save-state{font-size:13px}
+.workspace{padding:24px 24px max(24px,env(safe-area-inset-bottom))}
+/* Steuerung */
+.control-panel{border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--line);padding:20px 24px;gap:20px 24px;margin-bottom:16px}
+.step{gap:12px}
+.step-body{gap:8px}
+.step-no{width:28px;height:28px;font-size:13px;font-weight:600;background:var(--ink)}
+.field-label{font-size:14px;font-weight:600;line-height:28px}
+.upload-zone{height:56px;border-radius:8px;padding:8px 12px;gap:12px;border:1px dashed rgba(24,24,26,.3);background:#fafafa;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.upload-zone strong{font-weight:600}
+.upload-zone small{font-weight:400}
+.select,input,dialog select{height:44px;border-radius:8px;border-color:rgba(24,24,26,.22)}
+.btn{height:44px;border-radius:8px;padding:0 16px;font-size:14px;font-weight:600;gap:8px;transition:background-color .15s var(--ease),border-color .15s var(--ease),transform .12s var(--ease)}
+.btn .ico,.ico{stroke-width:1.75}
+.secondary,.database-btn,.pause-btn{background:#fff;color:var(--ink);border:1px solid rgba(24,24,26,.18)}
+@media(hover:hover){.secondary:hover,.database-btn:hover,.pause-btn:hover{background:var(--soft);border-color:rgba(24,24,26,.3)}}
+.secondary .ico{color:#4a4a4f}
+.database-btn span{background:var(--soft);color:var(--muted);font-weight:600;min-width:24px;height:20px;border-radius:6px;margin-left:0;font-variant-numeric:tabular-nums}
+.dark{background:var(--ink)}
+.danger{border-radius:8px}
+.button-row{gap:8px}
+.hint,.file-status{font-size:12px;line-height:16px}
+/* Plan-Fläche */
+.plan-shell{border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid var(--line)}
+.plan-toolbar{padding:12px 24px;border-bottom:1px solid var(--line);justify-content:flex-end}
+.stats{gap:8px}
+.stats span{border-radius:6px;padding:4px 12px;font-size:13px;line-height:20px}
+.stats strong{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+/* Plantafel (auch im Export) */
+.export-surface{padding:24px 24px 20px}
+.print-head{margin-bottom:16px}
+.print-head h2{font-size:32px;font-weight:600;letter-spacing:-.02em}
+.print-head p{font-size:20px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+.board{gap:16px 20px}
+.area{border-radius:8px;border:1px solid rgba(24,24,26,.24);transition:transform .15s var(--ease),outline-color .15s var(--ease)}
+.area-head{height:40px;padding:0 8px 0 12px;font-size:17px;font-weight:600}
+.area-head .area-total{font-weight:600;font-size:13px;min-width:24px;padding:2px 8px;border-radius:10px;font-variant-numeric:tabular-nums}
+.person-list{padding:4px 8px;min-height:72px}
+.person-card{min-height:44px;padding:4px;gap:8px;border-bottom:1px solid rgba(24,24,26,.08)}
+.person-card:nth-child(even){background:#f6f6f7}
+.person-name{font-size:17px;font-weight:600}
+.person-note{font-size:13px;font-weight:600;margin-top:2px}
+.person-time{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;border-radius:6px;padding:4px 8px;background:#efeff1}
+.empty-area{height:56px;margin:4px 0;border-radius:6px;font-size:13px}
+.pause-note{margin-top:16px;padding:12px 16px;border:1px solid rgba(24,24,26,.24);border-radius:8px;font-weight:600}
+.summary{gap:20px;margin-top:16px}
+.summary div{border:1px solid rgba(24,24,26,.24);border-radius:8px;overflow:hidden}
+.summary span{font-size:15px;font-weight:600;padding:4px}
+.summary strong{font-size:40px;font-weight:600;padding:8px;font-variant-numeric:tabular-nums}
+.export-surface.exporting .person-time{background:#ececee}
+/* Dialoge */
+dialog{border-radius:16px}
+dialog form{padding:24px}
+dialog h3{font-size:21px;font-weight:600;margin:0}
+.dialog-head{margin-bottom:20px}
+.person-form,label,dialog label{font-weight:600}
+.dialog-actions{gap:8px;margin-top:20px}
+.icon-btn{width:36px;height:36px;background:var(--soft)}
+.database-toolbar,.break-toolbar{padding:16px 24px;border-bottom:1px solid var(--line)}
+.database-toolbar h3,.break-toolbar h3{font-weight:600;margin:0 0 4px}
+.database-table th{background:var(--ink);font-weight:600}
+.database-table td:first-child{font-weight:600}
+.database-table-wrap{border-radius:12px;border-color:var(--line);margin:16px 24px}
+/* Pausenplan (auch im Export) */
+.break-export-surface{padding:24px 24px 28px}
+.break-print-head{margin-bottom:20px;padding-bottom:16px}
+.break-print-head h2{font-weight:600;letter-spacing:-.02em}
+.break-print-head p{font-weight:600}
+.break-board{gap:16px}
+.break-department{border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.05);border-color:rgba(24,24,26,.12)}
+.break-department-head{padding:16px}
+.break-department-head h3{font-size:21px;font-weight:600;margin:0}
+.break-department-count{font-weight:600;padding:4px 12px;border-radius:12px;font-variant-numeric:tabular-nums}
+.break-department-slots{padding:12px;gap:8px}
+.break-slot{border-radius:8px;border-color:rgba(24,24,26,.12)}
+.break-slot-head{padding:8px 12px;gap:8px;background:var(--soft)}
+.break-slot-head strong{font-weight:600}
+.break-slot-head span{color:var(--muted);font-variant-numeric:tabular-nums}
+.break-slot-count{background:#fff!important;color:var(--ink)!important;border:1px solid rgba(24,24,26,.16);font-weight:600;width:24px;height:24px;font-variant-numeric:tabular-nums}
+.break-list{padding:8px}
+.break-card{border-radius:6px;padding:12px;margin-bottom:8px}
+.break-card-name{font-weight:600}
+.break-card-meta{gap:8px;font-weight:600}
+.break-time-item{border-radius:6px;padding:4px 8px;gap:8px;font-weight:600;font-variant-numeric:tabular-nums;box-shadow:none}
+.break-export-surface.exporting .break-time-item{padding:8px 12px}
+.break-empty{height:40px;border-radius:6px}
+.break-legend{gap:24px;font-weight:600}
+.break-card select,.edit-break-person{height:32px;border-radius:6px}
+@media(max-width:620px){.workspace{padding:12px 12px max(12px,env(safe-area-inset-bottom))}.control-panel{padding:16px;gap:20px}.plan-toolbar{padding:12px 16px}}
+
   </style>
 </head>
 <body>
   <header class="appbar">
     <div class="brand-mark" aria-hidden="true">M</div>
-    <div><h1>Tageseinsatzplan <small class="app-version">V15.2</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
+    <div><h1>Tageseinsatzplan <small class="app-version">V15.3</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
     <div class="save-state"><span class="dot"></span> <span id="storage-status">Lokal gespeichert</span></div>
   </header>
 
@@ -222,7 +321,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
       <div class="plan-toolbar">
         <div>
           
-          <h2 id="screen-title">Besetzung · 10.09.2026</h2>
+          <h2 id="screen-title" class="visually-hidden">Besetzung · 10.09.2026</h2>
         </div>
         <div class="stats"><span><strong id="total-count">20</strong> Personen</span><span><strong id="area-count">9</strong> Bereiche</span></div>
       </div>
