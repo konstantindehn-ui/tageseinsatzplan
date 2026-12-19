@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Einsatzplan">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#df0000">
-  <title>Tageseinsatzplan V15 · iPad</title>
+  <title>Tageseinsatzplan V15.2 · iPad</title>
   <meta name="description" content="Einsatzpläne importieren, Tagesbesetzung bearbeiten und als Bild exportieren.">
   <style>
 :root{--red:#df0000;--red-dark:#b40000;--ink:#151515;--muted:#6d6d72;--line:#dedee2;--soft:#f4f4f6;--yellow:#ffc400;--blue:#a8ceec;--pink:#e9bde2;--shadow:0 14px 36px rgba(0,0,0,.08)}
@@ -125,12 +125,50 @@
 .break-export-surface.exporting .break-warning{display:none}
 .area[data-area=unassigned]{border-color:#d90000;border-style:dashed}
 
+/* V15.2: Feinschliff (Lesbarkeit, Touch, Icons, Fokus) */
+:root{--muted:#5f5f65}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.export-surface,.break-export-surface{font-family:Arial,Helvetica,sans-serif}
+.app-version{font-size:11px;color:var(--muted);font-weight:500;margin-left:4px}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background-color .15s,border-color .15s,transform .1s}
+.btn .ico{width:17px;height:17px}
+.btn:hover{transform:none}
+@media(hover:hover){.secondary:hover{background:#f6f6f7;border-color:#8e8e93}.dark:hover{background:#000}.pause-btn:hover{background:#ffe9a6}}
+.btn:active{transform:scale(.97)}
+.upload-icon{display:grid;place-items:center}.upload-icon .ico{width:22px;height:22px;stroke-width:2.2}
+:where(button,select,input,[contenteditable],.upload-zone):focus-visible{outline:3px solid rgba(223,0,0,.45);outline-offset:2px}
+.upload-zone:has(input:focus-visible){outline:3px solid rgba(223,0,0,.45);outline-offset:2px}
+/* Schritt 3: Aktionen in Gruppen, sauberer Umbruch auf dem iPad */
+.button-row{gap:8px;align-items:center}
+.row-break{flex-basis:100%;height:0;margin-top:-8px}
+.dark{margin-left:auto}
+@media(max-width:1300px) and (min-width:621px){.control-panel{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px}.step.grow{grid-column:1/-1}.step{min-width:0}.file-status{max-width:none}}
+/* Personenkarten: Griff ohne Überlappung, größere Tippflächen */
+.person-card{grid-template-columns:20px minmax(0,1fr) auto 40px;gap:8px}
+.drag-handle{display:grid;place-items:center;width:20px;height:32px;color:#8e8e93}
+.drag-handle .ico{width:18px;height:18px;fill:currentColor;stroke:none}
+.edit-person{display:grid;place-items:center;width:40px;height:40px;margin:-4px 0;border-radius:8px;color:#55555a}
+.edit-person .ico{width:18px;height:18px}
+@media(hover:hover){.edit-person:hover{background:#ececef;color:var(--ink)}}
+.area-head button{display:grid;place-items:center;width:34px;height:34px;margin:0 -6px 0 4px;border-radius:8px;opacity:.85}
+.area-head button .ico{width:18px;height:18px;stroke-width:2.4}
+@media(hover:hover){.area-head button:hover{opacity:1;background:rgba(0,0,0,.12)}}
+.icon-btn{display:grid;place-items:center;color:var(--ink)}
+.icon-btn .ico{width:18px;height:18px;stroke-width:2.4}
+.break-card-top>span{display:grid;place-items:center;color:#8e8e93}
+.break-card-top>span .ico{width:18px;height:18px;fill:currentColor;stroke:none}
+.empty-area,.break-empty{color:#6e6e74}
+.pause-note{line-height:1.35}
+.dialog-head{align-items:flex-start}
+.export-surface.exporting .person-card{grid-template-columns:minmax(0,1fr) auto}
+
   </style>
 </head>
 <body>
   <header class="appbar">
     <div class="brand-mark" aria-hidden="true">M</div>
-    <div><h1>Tageseinsatzplan <small style="font-size:11px;color:#999;font-weight:400">V15.1</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
+    <div><h1>Tageseinsatzplan <small class="app-version">V15.2</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
     <div class="save-state"><span class="dot"></span> <span id="storage-status">Lokal gespeichert</span></div>
   </header>
 
@@ -142,7 +180,7 @@
           <label class="field-label" for="schedule-file">Einsatzplan hochladen</label>
           <label class="upload-zone" id="drop-zone" for="schedule-file">
             <input id="schedule-file" type="file" accept=".pdf,.xlsx,.xls,.csv,.tsv,.png,.jpg,.jpeg,.webp" hidden>
-            <span class="upload-icon">↥</span>
+            <span class="upload-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span>
             <span><strong>Datei auswählen</strong><small>PDF, Excel, CSV oder Bild</small></span>
           </label>
           <div id="file-status" class="file-status" role="status">Noch keine Datei geladen – Beispieldaten sind aktiv.</div>
@@ -163,16 +201,17 @@
         <div class="step-body actions-body">
           <span class="field-label">Plan bearbeiten</span>
           <div class="button-row">
-            <button id="add-person" class="btn secondary" type="button">＋ Person</button>
-            <button id="add-area" class="btn secondary" type="button">＋ Bereich</button>
-            <button id="employee-db-btn" class="btn secondary database-btn" type="button">☷ Mitarbeiterdatenbank <span id="employee-db-count">0</span></button>
-            <button id="break-plan-btn" class="btn pause-btn" type="button">☕ Pausenplan</button>
-            <button id="backup-btn" class="btn secondary" type="button">☁ In iCloud sichern</button>
-             <button id="restore-btn" class="btn secondary" type="button">↥ Sicherung laden</button>
+            <button id="add-person" class="btn secondary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Person</button>
+            <button id="add-area" class="btn secondary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Bereich</button>
+            <button id="employee-db-btn" class="btn secondary database-btn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Mitarbeiterdatenbank <span id="employee-db-count">0</span></button>
+            <button id="break-plan-btn" class="btn pause-btn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg>Pausenplan</button>
+            <span class="row-break" aria-hidden="true"></span>
+            <button id="backup-btn" class="btn secondary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13v8M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="m8 17 4-4 4 4"/></svg>In iCloud sichern</button>
+             <button id="restore-btn" class="btn secondary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Sicherung laden</button>
              <input id="backup-file" type="file" accept=".json,application/json" hidden>
-             <button id="export-btn" class="btn dark" type="button">↓ PNG exportieren</button>
+             <button id="export-btn" class="btn dark" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>PNG exportieren</button>
           </div>
-          <small class="hint">iPad: Am Griff ⋮⋮ gedrückt halten und in den Zielbereich ziehen. Alternativ Person antippen und den Einsatzort auswählen.</small>
+          <small class="hint">iPad: Am Griff gedrückt halten und in den Zielbereich ziehen. Alternativ Person antippen und den Einsatzort auswählen.</small>
         </div>
       </div>
     </section>
@@ -182,7 +221,7 @@
     <section class="plan-shell">
       <div class="plan-toolbar">
         <div>
-          <span class="eyebrow">Tagesübersicht</span>
+          
           <h2 id="screen-title">Besetzung · 10.09.2026</h2>
         </div>
         <div class="stats"><span><strong id="total-count">20</strong> Personen</span><span><strong id="area-count">9</strong> Bereiche</span></div>
@@ -206,7 +245,7 @@
 
   <dialog id="person-dialog">
     <form method="dialog" id="person-form">
-      <div class="dialog-head"><div><span class="eyebrow">Mitarbeiter</span><h3 id="dialog-title">Person hinzufügen</h3></div><button class="icon-btn" value="cancel" aria-label="Schließen">×</button></div>
+      <div class="dialog-head"><div><h3 id="dialog-title">Person hinzufügen</h3></div><button class="icon-btn" value="cancel" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <input id="person-id" type="hidden">
       <label>Name<input id="person-name" required autocomplete="off"></label>
       <div class="two-col"><label>Von<input id="person-from" type="time"></label><label>Bis<input id="person-to" type="time"></label></div>
@@ -220,8 +259,8 @@
   <dialog id="employee-db-dialog" class="employee-db-dialog">
     <div class="database-window">
       <div class="database-toolbar">
-        <div><span class="eyebrow">Stammdaten</span><h3>Mitarbeiterdatenbank</h3><p>Abteilung, Pausenmodell und bevorzugte Pausenzeiten</p></div>
-        <div class="database-actions"><button id="add-employee-db" class="btn primary" type="button">＋ Mitarbeiter</button><button id="close-employee-db" class="icon-btn" type="button" aria-label="Schließen">×</button></div>
+        <div><h3>Mitarbeiterdatenbank</h3><p>Abteilung, Pausenmodell und bevorzugte Pausenzeiten</p></div>
+        <div class="database-actions"><button id="add-employee-db" class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Mitarbeiter</button><button id="close-employee-db" class="icon-btn" type="button" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       </div>
       <div class="database-table-wrap">
         <table class="database-table">
@@ -236,7 +275,7 @@
 
   <dialog id="employee-edit-dialog">
     <form method="dialog" id="employee-edit-form">
-      <div class="dialog-head"><div><span class="eyebrow">Mitarbeiterdatenbank</span><h3 id="employee-edit-title">Mitarbeiter bearbeiten</h3></div><button class="icon-btn" value="cancel" aria-label="Schließen">×</button></div>
+      <div class="dialog-head"><div><h3 id="employee-edit-title">Mitarbeiter bearbeiten</h3></div><button class="icon-btn" value="cancel" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <input id="employee-original-key" type="hidden">
       <label>Name<input id="employee-name" required autocomplete="off"></label>
       <label>Stammabteilung<select id="employee-department"></select></label>
@@ -251,7 +290,7 @@
 
   <dialog id="area-dialog">
     <form method="dialog" id="area-form">
-      <div class="dialog-head"><div><span class="eyebrow">Planbereich</span><h3>Bereich hinzufügen</h3></div><button class="icon-btn" value="cancel" aria-label="Schließen">×</button></div>
+      <div class="dialog-head"><div><h3>Bereich hinzufügen</h3></div><button class="icon-btn" value="cancel" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <label>Bezeichnung<input id="area-name" required placeholder="z. B. Gaming"></label>
       <label>Farbe<select id="area-color"><option value="red">Rot</option><option value="yellow">Gelb</option><option value="blue">Blau</option><option value="pink">Rosa</option><option value="dark">Schwarz</option></select></label>
       <div class="dialog-actions"><span></span><button class="btn secondary" value="cancel">Abbrechen</button><button class="btn primary" type="submit" value="default">Hinzufügen</button></div>
@@ -261,8 +300,8 @@
   <dialog id="break-dialog" class="break-dialog">
     <div class="break-window">
       <div class="break-toolbar">
-        <div><span class="eyebrow">Verkauf</span><h3>Pausenplan · <span id="break-date">10.09.2026</span></h3><p>Drei Abteilungskacheln · vier Pausengruppen je Bereich</p></div>
-        <div class="break-actions"><button id="export-breaks" class="btn dark" type="button">↓ PNG exportieren</button><button id="close-breaks" class="icon-btn" type="button" aria-label="Schließen">×</button></div>
+        <div><h3>Pausenplan · <span id="break-date">10.09.2026</span></h3><p>Drei Abteilungskacheln · vier Pausengruppen je Bereich</p></div>
+        <div class="break-actions"><button id="export-breaks" class="btn dark" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>PNG exportieren</button><button id="close-breaks" class="icon-btn" type="button" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       </div>
       <div id="break-export-surface" class="break-export-surface">
         <div class="break-print-head"><h2>Pausenplan Verkauf</h2><p id="break-print-date">10.09.2026</p></div>
@@ -275,7 +314,7 @@
 
   <dialog id="break-person-dialog">
     <form method="dialog" id="break-person-form">
-      <div class="dialog-head"><div><span class="eyebrow">Individuelle Pause</span><h3 id="break-person-name">Mitarbeiter</h3></div><button class="icon-btn" value="cancel" aria-label="Schließen">×</button></div>
+      <div class="dialog-head"><div><h3 id="break-person-name">Mitarbeiter</h3></div><button class="icon-btn" value="cancel" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <input id="break-person-id" type="hidden">
       <label>Pausenmodell<select id="break-pattern"><option value="30">30 Minuten</option><option value="30+60">30 + 60 Minuten</option><option value="60+30">60 + 30 Minuten</option><option value="3x30">3 × 30 Minuten</option><option value="15">15 Minuten</option><option value="custom">Individuell – bis zu 3 Pausen</option></select></label>
       <label>Pause 1<input id="break-time-1" placeholder="11:00–11:30"></label>
@@ -287,7 +326,7 @@
 
   <dialog id="share-dialog">
     <form method="dialog">
-      <span class="eyebrow">Fertig</span><h3 id="share-title">Datei ist bereit</h3>
+      <h3 id="share-title">Datei ist bereit</h3>
       <p id="share-text">Tippe auf „Sichern“ und wähle z. B. „In Fotos sichern“ oder „In Dateien sichern“.</p>
       <button id="share-now" class="btn primary" type="button">↑ Sichern / Teilen</button>
       <button class="btn secondary" value="cancel">Schließen</button>
@@ -468,7 +507,7 @@ function render(){
  const people=schedule[activeDate]||[];$('#screen-title').textContent=`Besetzung · ${formatDate(activeDate)}`;$('#print-date').textContent=formatDate(activeDate);$('#area-count').textContent=areas.length;
  const orphans=people.filter(p=>!areaExists(p.area));
  const shown=orphans.length?[...areas,{id:UNASSIGNED,name:'Nicht zugeordnet',color:'dark',virtual:true}]:areas;
- $('#board').innerHTML=shown.map(a=>{const list=a.virtual?orphans:people.filter(p=>p.area===a.id);return `<section class="area" data-area="${esc(a.id)}" data-color="${esc(a.color)}"><div class="area-head"><span>${esc(a.name)}</span><span class="area-total">${list.length}</span>${a.virtual?'':`<button type="button" title="Bereich entfernen" data-remove-area="${esc(a.id)}">×</button>`}</div><div class="person-list">${list.length?list.map(personHTML).join(''):'<div class="empty-area">Hierher ziehen</div>'}</div></section>`}).join('');
+ $('#board').innerHTML=shown.map(a=>{const list=a.virtual?orphans:people.filter(p=>p.area===a.id);return `<section class="area" data-area="${esc(a.id)}" data-color="${esc(a.color)}"><div class="area-head"><span>${esc(a.name)}</span><span class="area-total">${list.length}</span>${a.virtual?'':`<button type="button" title="Bereich entfernen" data-remove-area="${esc(a.id)}" aria-label="Bereich entfernen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`}</div><div class="person-list">${list.length?list.map(personHTML).join(''):'<div class="empty-area">Hierher ziehen</div>'}</div></section>`}).join('');
  updateSummary();updateEmployeeDBCount();bindBoard();saveLocal();
 }
 function updateSummary(){
@@ -488,7 +527,7 @@ function updateSummary(){
  $('#logistics-count').textContent=count('logistics');
 }
 function startNote(person){if(!person.from)return '';const [h,m]=person.from.split(':').map(Number);if(h*60+m<=600)return '';return `ab ${h}${m?`:${String(m).padStart(2,'0')}`:''} Uhr`}
-function personHTML(p){const manualNote=cleanManualNote(p.note,p.from),time=p.to||'—',autoNote=startNote(p);return `<div class="person-card" draggable="true" data-person="${esc(p.id)}"><span class="drag-handle">⋮⋮</span><div class="person-main"><div class="person-name">${esc(p.name)}</div>${autoNote?`<div class="person-note start-person-note">${esc(autoNote)}</div>`:''}${manualNote?`<div class="person-note manual-person-note">${esc(manualNote)}</div>`:''}</div><span class="person-time">${esc(time)}</span><button class="edit-person" type="button" title="Bearbeiten">✎</button></div>`}
+function personHTML(p){const manualNote=cleanManualNote(p.note,p.from),time=p.to||'—',autoNote=startNote(p);return `<div class="person-card" draggable="true" data-person="${esc(p.id)}"><span class="drag-handle" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="5" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="15" cy="5" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="15" cy="19" r="1.4"/></svg></span><div class="person-main"><div class="person-name">${esc(p.name)}</div>${autoNote?`<div class="person-note start-person-note">${esc(autoNote)}</div>`:''}${manualNote?`<div class="person-note manual-person-note">${esc(manualNote)}</div>`:''}</div><span class="person-time">${esc(time)}</span><button class="edit-person" type="button" title="Bearbeiten" aria-label="Bearbeiten"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/></svg></button></div>`}
 function bindBoard(){
  document.querySelectorAll('.person-card').forEach(el=>{el.addEventListener('dragstart',()=>{dragId=el.dataset.person;el.style.opacity='.45'});el.addEventListener('dragend',()=>{el.style.opacity='';dragId=null});el.addEventListener('click',e=>{if(Date.now()<ignoreClickUntil)return;if(e.target.closest('.edit-person')||!dragId)openPerson(el.dataset.person)});el.querySelector('.drag-handle').addEventListener('pointerdown',e=>startTouchDrag(e,el,'person'))});
  document.querySelectorAll('.area').forEach(el=>{el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drag-target')});el.addEventListener('dragleave',()=>el.classList.remove('drag-target'));el.addEventListener('drop',e=>{e.preventDefault();el.classList.remove('drag-target');const p=(schedule[activeDate]||[]).find(x=>x.id===dragId);if(p){movePersonToArea(p,el.dataset.area);render()}})});
@@ -595,7 +634,7 @@ function renderBreakPlan(){
       </section>`;
     }).join('');
     return `<section class="break-department" data-department="${dept.id}" data-tone="${dept.tone}">
-      <header class="break-department-head"><div><span class="break-department-kicker">VERKAUF</span><h3>${dept.name}</h3></div><span class="break-department-count">${members.length} ${members.length===1?'Person':'Personen'}</span></header>
+      <header class="break-department-head"><div><h3>${dept.name}</h3></div><span class="break-department-count">${members.length} ${members.length===1?'Person':'Personen'}</span></header>
       <div class="break-department-slots">${slots}</div>
     </section>`;
   }).join('');
@@ -605,7 +644,7 @@ function renderBreakPlan(){
 function breakCardHTML(person,slot){
  const assignment=breakPlans[activeDate][person.id],options=BREAK_SLOTS.map((s,i)=>`<option value="${s.id}" ${s.id===slot.id?'selected':''}>Pause ${i+1}</option>`).join('');
  const issues=breakIssues(person,assignment.breaks);
- return `<article class="break-card ${assignment.pattern==='15'?'short':assignment.pattern==='30'?'mid':''}" draggable="true" data-break-person="${esc(person.id)}"><div class="break-card-top"><div><div class="break-card-name">${esc(person.name)}</div><div class="break-card-dept">${esc(person.from)}–${esc(person.to)}</div></div><span>⋮⋮</span></div><div class="break-card-meta"><div class="break-times">${assignment.breaks.map((time,i)=>`<span class="break-time-item"><svg class="break-clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v5.8l3.8 2.3"/></svg><span>${esc(time)}</span></span>`).join('')}</div><select aria-label="Pause auswählen für ${esc(person.name)}">${options}</select><button class="edit-break-person" type="button">Bearbeiten</button>${issues.length?`<div class="break-warning">⚠ ${esc(issues.join(' · '))}</div>`:''}</div></article>`;
+ return `<article class="break-card ${assignment.pattern==='15'?'short':assignment.pattern==='30'?'mid':''}" draggable="true" data-break-person="${esc(person.id)}"><div class="break-card-top"><div><div class="break-card-name">${esc(person.name)}</div><div class="break-card-dept">${esc(person.from)}–${esc(person.to)}</div></div><span aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="5" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="9" cy="19" r="1.4"/><circle cx="15" cy="5" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="15" cy="19" r="1.4"/></svg></span></div><div class="break-card-meta"><div class="break-times">${assignment.breaks.map((time,i)=>`<span class="break-time-item"><svg class="break-clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v5.8l3.8 2.3"/></svg><span>${esc(time)}</span></span>`).join('')}</div><select aria-label="Pause auswählen für ${esc(person.name)}">${options}</select><button class="edit-break-person" type="button">Bearbeiten</button>${issues.length?`<div class="break-warning">⚠ ${esc(issues.join(' · '))}</div>`:''}</div></article>`;
 }
 function moveBreakPerson(personId,slotId){const person=breakPeople().find(p=>p.id===personId),assignment=normalizeBreakAssignment(person,breakPlans[activeDate][personId]),slot=BREAK_SLOTS.find(s=>s.id===slotId);assignment.slotId=slotId;if(assignment.pattern!=='custom')assignment.breaks=defaultBreaks(slot,assignment.pattern,person);breakPlans[activeDate][personId]=assignment;saveLocal();renderBreakPlan()}
 function bindBreakBoard(){
