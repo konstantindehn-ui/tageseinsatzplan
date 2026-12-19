@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Einsatzplan">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#df0000">
-  <title>Tageseinsatzplan V15.6 · iPad</title>
+  <title>Tageseinsatzplan V15.7 · iPad</title>
   <meta name="description" content="Einsatzpläne importieren, Tagesbesetzung bearbeiten und als Bild exportieren.">
   <style>
 :root{--red:#df0000;--red-dark:#b40000;--ink:#151515;--muted:#6d6d72;--line:#dedee2;--soft:#f4f4f6;--yellow:#ffc400;--blue:#a8ceec;--pink:#e9bde2;--shadow:0 14px 36px rgba(0,0,0,.08)}
@@ -321,12 +321,20 @@ button,select,a,label,.upload-zone{touch-action:manipulation}
 @media(max-width:900px){.coverage-breaks{position:sticky;left:0;max-width:calc(100vw - 48px)}}
 @media(max-width:620px){.cov-col{grid-template-rows:14px 48px 14px}.coverage-chart{gap:1px}}
 
+/* V15.7: Bild direkt speichern */
+.image-dialog{width:min(960px,calc(100% - 24px))}
+.image-filename{margin:4px 0 0;font-size:13px;color:var(--muted);word-break:break-all}
+.image-preview{display:block;width:100%;max-height:min(62vh,640px);object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;-webkit-touch-callout:default;user-select:auto}
+.image-hint{margin:12px 0 0;font-size:13px;line-height:20px;color:var(--muted)}
+.image-dialog .dialog-actions{flex-wrap:wrap}
+.btn[hidden]{display:none}
+
   </style>
 </head>
 <body>
   <header class="appbar">
     <div class="brand-mark" aria-hidden="true">M</div>
-    <div><h1>Tageseinsatzplan <small class="app-version">V15.6</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
+    <div><h1>Tageseinsatzplan <small class="app-version">V15.7</small></h1><p>Plan importieren, Besetzung bearbeiten, Bild exportieren</p></div>
     <div class="save-state"><span class="dot"></span> <span id="storage-status">Lokal gespeichert</span></div>
   </header>
 
@@ -496,6 +504,15 @@ button,select,a,label,.upload-zone{touch-action:manipulation}
     </form>
   </dialog>
 
+  <dialog id="image-dialog" class="image-dialog" aria-labelledby="image-title">
+    <form method="dialog">
+      <div class="dialog-head"><div><h3 id="image-title">Bild ist fertig</h3><p id="image-filename" class="image-filename"></p></div><button class="icon-btn" value="cancel" aria-label="Schließen"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <img id="image-preview" class="image-preview" alt="">
+      <p class="image-hint">Tipp: Bild gedrückt halten und „Zu Fotos hinzufügen“ wählen.</p>
+      <div class="dialog-actions"><button id="image-download" class="btn secondary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>In Dateien speichern</button><span></span><button id="image-share" class="btn primary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>In Fotos sichern</button></div>
+    </form>
+  </dialog>
+
   <div id="busy" class="busy" hidden><div class="spinner"></div><strong id="busy-title">Datei wird gelesen …</strong><span id="busy-detail">Daten werden lokal verarbeitet.</span></div>
 
   <script>
@@ -598,7 +615,7 @@ function cleanManualNote(note,from=''){
  return cleaned;
 }
 const BACKUP_VERSION=SCHEMA_VERSION;
-const APP_VERSION='V15.6';
+const APP_VERSION='V15.7';
 function currentState(){return {schemaVersion:SCHEMA_VERSION,areas,schedule,breakPlans,employeeDB,activeDate,pauseNote:document.querySelector('.pause-note')?.innerText||''}}
 let suppressSave=false;
 function saveLocal(){if(suppressSave)return;try{localStorage.setItem('tageseinsatzplan-state',JSON.stringify(currentState()));const el=$('#storage-status');if(el)el.textContent='Lokal gespeichert';$('.save-state')?.classList.remove('error')}catch(err){const el=$('#storage-status');if(el)el.textContent='Speichern fehlgeschlagen';$('.save-state')?.classList.add('error');notify('Lokale Speicherung nicht möglich. Bitte sofort eine Sicherung exportieren.')}}
@@ -861,7 +878,20 @@ const MAX_CANVAS_PIXELS=16000000;
 async function exportSurface(surface,filename){
  surface.classList.add('exporting');const w=surface.scrollWidth,h=surface.scrollHeight,scale=Math.max(1,Math.min(2.5,Math.sqrt(MAX_CANVAS_PIXELS/Math.max(1,w*h))));
  const canvas=await html2canvas(surface,{scale,backgroundColor:'#ffffff',useCORS:true});const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('PNG konnte nicht erzeugt werden');setBusy(false);
- await deliverFile(new File([blob],filename,{type:'image/png'}),{title:filename,okText:`PNG bereitgestellt: ${filename}`,shareText:'Tippe auf „Sichern“ und wähle z. B. „Bild sichern“ (Fotos) oder „In Dateien sichern“.'})
+ saveImage(blob,filename);
+}
+// Bild speichern: mit Maus (PC/Mac) direkt als PNG-Datei; auf dem iPad Vorschau mit „In Fotos sichern“ / „In Dateien speichern“,
+// weil Webseiten nicht selbst in die Fotos-App schreiben dürfen.
+let imageURL=null;
+function saveImage(blob,filename){
+ const file=new File([blob],filename,{type:'image/png'});
+ if(!matchMedia('(pointer: coarse)').matches){downloadFile(file);notify(`Bild gespeichert: ${filename}`,'ok');return}
+ if(imageURL)URL.revokeObjectURL(imageURL);imageURL=URL.createObjectURL(blob);
+ $('#image-preview').src=imageURL;$('#image-preview').alt=filename.replace(/\.png$/,'').replaceAll('_',' ');$('#image-filename').textContent=filename;
+ const share=$('#image-share');share.hidden=!navigator.canShare?.({files:[file]});
+ share.onclick=async()=>{try{await navigator.share({files:[file],title:filename});$('#image-dialog').close();notify('Bild an „Sichern“ übergeben. In Fotos über „Bild sichern“ ablegen.','ok')}catch(e){if(e.name!=='AbortError'){console.warn(e);downloadFile(file);$('#image-dialog').close();notify(`Bild in Dateien gespeichert: ${filename}`,'ok')}}};
+ $('#image-download').onclick=()=>{downloadFile(file);$('#image-dialog').close();notify(`Bild in Dateien gespeichert: ${filename}`,'ok')};
+ $('#image-dialog').showModal();
 }
 
 function updateAutomaticStartHint(){const note=startNote({from:$('#person-from').value}),el=$('#automatic-start-note');el.textContent=note?`Arbeitsbeginn wird automatisch angezeigt: ${note}`:'';el.hidden=!note}
@@ -940,6 +970,7 @@ $('#employee-edit-form').addEventListener('submit',e=>{e.preventDefault();const 
 $('#delete-employee-db').addEventListener('click',()=>{const key=$('#employee-original-key').value;if(!key||!employeeDB[key])return;if(!confirm(`${employeeDB[key].name} aus der Mitarbeiterdatenbank löschen?`))return;invalidateEmployeeBreakPlans(employeeDB[key].name);delete employeeDB[key];saveLocal();updateEmployeeDBCount();$('#employee-edit-dialog').close();renderEmployeeDatabase()});
 $('#break-plan-btn').addEventListener('click',()=>{renderBreakPlan();$('#break-dialog').showModal()});
 $('#close-breaks').addEventListener('click',()=>$('#break-dialog').close());
+$('#image-dialog').addEventListener('close',()=>{if(imageURL){URL.revokeObjectURL(imageURL);imageURL=null}$('#image-preview').removeAttribute('src')});
 $('#break-pattern').addEventListener('change',()=>{const personId=$('#break-person-id').value,person=breakPeople().find(p=>p.id===personId),assignment=breakPlans[activeDate][personId],slot=BREAK_SLOTS.find(s=>s.id===assignment.slotId),suggested=defaultBreaks(slot,$('#break-pattern').value,person);['1','2','3'].forEach((n,i)=>{$(`#break-time-${n}`).value=suggested[i]||''});updateBreakFields()});
 $('#break-person-form').addEventListener('submit',e=>{e.preventDefault();const personId=$('#break-person-id').value,person=breakPeople().find(p=>p.id===personId),assignment=breakPlans[activeDate][personId],breaks=readBreakInputs('break-time-');if(!breaks)return;let pattern=$('#break-pattern').value;const slot=BREAK_SLOTS.find(s=>s.id===assignment.slotId)||BREAK_SLOTS[0];
  // Von Hand geänderte Zeiten als „Individuell“ merken, damit sie beim Verschieben nicht verloren gehen.
